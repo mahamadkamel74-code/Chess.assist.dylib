@@ -24,19 +24,21 @@
 }
 
 - (UIWindow *)findActiveWindow {
-    for (UIWindowScene *scene in [UIApplication sharedApplication].connectedScenes) {
-        if (scene.activationState == UISceneActivationStateForegroundActive) {
-            for (UIWindow *win in scene.windows) {
+    for (UIScene *scene in [UIApplication sharedApplication].connectedScenes) {
+        if (scene.activationState == UISceneActivationStateForegroundActive &&
+            [scene isKindOfClass:[UIWindowScene class]]) {
+            UIWindowScene *windowScene = (UIWindowScene *)scene;
+            for (UIWindow *win in windowScene.windows) {
                 if (win.isKeyWindow) {
                     return win;
                 }
             }
-            if (scene.windows.firstObject) {
-                return scene.windows.firstObject;
+            if (windowScene.windows.firstObject) {
+                return windowScene.windows.firstObject;
             }
         }
     }
-    return [UIApplication sharedApplication].keyWindow;
+    return nil;
 }
 
 - (void)attachToKeyWindow {
@@ -76,7 +78,7 @@
         UILabel *hint = [[UILabel alloc] initWithFrame:CGRectMake(14, 42, width - 28, 56)];
         hint.text = @"باشترین جووڵە: چاوەڕوانی تەختە...";
         hint.textColor = [UIColor systemYellowColor];
-        hint.font = [UIFont systemFontOfSize:13.0 weight:semibold];
+        hint.font = [UIFont systemFontOfSize:13.0 weight:UIFontWeightSemibold];
         hint.numberOfLines = 2;
         [panel addSubview:hint];
         self.hintLabel = hint;
@@ -112,8 +114,6 @@
 }
 
 - (void)tickEngine {
-    // لێرەدا دەبێت دۆخی ڕاستەقینەی تەختە (FEN) لە یارییەکەوە وەربگیرێت
-    // و بدرێتە بزوێنەری شەترەنج (وەک Stockfish) بۆ هەڵبژاردنی باشترین جووڵە.
     NSString *suggestedMove = [self computePlaceholderMove];
     [self updateBestMoveHint:[NSString stringWithFormat:@"پولەکە ببە بۆ: %@", suggestedMove]];
 
@@ -123,12 +123,10 @@
 }
 
 - (NSString *)computePlaceholderMove {
-    // جێگەی بەستنەوەی بزوێنەری Stockfish یان Minimax لەسەر FENـی تەختەکە
     return @"e2 -> e4";
 }
 
 - (void)executeMoveInGame:(NSString *)moveString {
-    // جێگەی ناردنی جووڵەکە بۆ کۆدی یارییەکە (hookکردنی میتۆدی جووڵە یان دەستکاریکردنی تەختە)
     NSLog(@"[ChessAssist] Executing move: %@", moveString);
 }
 
