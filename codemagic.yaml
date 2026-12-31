@@ -1,0 +1,50 @@
+workflows:
+  ios-chess-dylib:
+    name: Build ChessAssist Dylib
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      vars:
+        THEOS: $HOME/theos
+        PATH: "$HOME/theos/bin:$PATH"
+    scripts:
+      - name: Install deps
+        script: |
+          set -euo pipefail
+          brew install ldid make || true
+          xcodebuild -version || true
+
+      - name: Install Theos
+        script: |
+          set -euo pipefail
+          rm -rf "$THEOS" /tmp/sdks
+          git clone --recursive --depth 1 https://github.com/theos/theos.git "$THEOS"
+          mkdir -p "$THEOS/sdks"
+          git clone --depth 1 https://github.com/theos/sdks.git /tmp/sdks
+          if [ -d /tmp/sdks/iPhoneOS16.5.sdk ]; then
+            cp -r /tmp/sdks/iPhoneOS16.5.sdk "$THEOS/sdks/"
+          elif [ -d /tmp/sdks/iPhoneOS15.6.sdk ]; then
+            cp -r /tmp/sdks/iPhoneOS15.6.sdk "$THEOS/sdks/"
+          fi
+          ls -la "$THEOS/sdks/"
+
+      - name: Build dylib
+        script: |
+          set -euo pipefail
+          export THEOS="$HOME/theos"
+          export PATH="$THEOS/bin:$PATH"
+          rm -rf .theos packages
+          make -j$(sysctl -n hw.ncpu)
+          find .theos -name '*.dylib' -print
+
+    artifacts:
+      - .theos/obj/**/*.dylib
+      - .theos/obj/**/ChessAssist.dylib
+
+    publishing:
+      email:
+        recipients:
+          - your@email.com
+        notify:
+          success: true
+          failure: true
